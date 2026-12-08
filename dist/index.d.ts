@@ -1,4 +1,25 @@
 /**
+ * Headers of the native Fetch API Request.
+ */
+export interface RuntimeRawHeaders {
+    get(name: string): string | null;
+    has(name: string): boolean;
+    forEach(callback: (value: string, key: string) => void): void;
+}
+/**
+ * The subset of the native Fetch API Request exposed as `req.raw`.
+ */
+export interface RuntimeRawRequest {
+    readonly method: string;
+    readonly url: string;
+    readonly headers: RuntimeRawHeaders;
+    readonly body: unknown;
+    readonly bodyUsed: boolean;
+    text(): Promise<string>;
+    json(): Promise<any>;
+    arrayBuffer(): Promise<ArrayBuffer>;
+}
+/**
  * The HTTP request object passed to the user function.
  */
 export interface RuntimeRequest {
@@ -30,6 +51,8 @@ export interface RuntimeRequest {
     readonly url: string;
     /** URL path (without query string). */
     readonly path: string;
+    /** Native Fetch API Request, built on first access. Throws on Node.js < 18 and for methods the Request class rejects. */
+    readonly raw: RuntimeRawRequest;
 }
 /**
  * The response output returned from response builder methods.
@@ -37,6 +60,17 @@ export interface RuntimeRequest {
 export interface RuntimeOutput {
     /** Response body. */
     body: string | ArrayBuffer;
+    /** HTTP status code. */
+    statusCode: number;
+    /** Response headers. */
+    headers: Record<string, string>;
+}
+/**
+ * The streamed response output returned from sendStream.
+ */
+export interface RuntimeStreamOutput {
+    /** Chunks written to the response as they arrive. */
+    stream: string | Uint8Array | Iterable<any> | AsyncIterable<any>;
     /** HTTP status code. */
     statusCode: number;
     /** Response headers. */
@@ -58,6 +92,8 @@ export interface RuntimeResponse {
     empty(): RuntimeOutput;
     /** Send a redirect response (default 301). */
     redirect(url: string, statusCode?: number, headers?: Record<string, string>): RuntimeOutput;
+    /** Stream a response from a string, bytes, or an iterable or async iterable of chunks. */
+    sendStream(source: string | Uint8Array | Iterable<any> | AsyncIterable<any>, statusCode?: number, headers?: Record<string, string>): RuntimeStreamOutput;
 }
 /**
  * The execution context passed to the user function.
